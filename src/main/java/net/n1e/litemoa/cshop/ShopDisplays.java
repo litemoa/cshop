@@ -4,9 +4,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.World;
-import org.bukkit.entity.Display;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Item;
-import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.EventPriority;
@@ -31,10 +30,11 @@ import java.util.UUID;
 
 /** Temporary visuals only: shop inventories and signs remain the source of truth. */
 final class ShopDisplays implements Listener {
-    private record Visual(Item item, TextDisplay text) {
+    private record Visual(Item item, ArmorStand name, ArmorStand prices) {
         void remove() {
             item.remove();
-            text.remove();
+            name.remove();
+            prices.remove();
         }
     }
 
@@ -43,7 +43,6 @@ final class ShopDisplays implements Listener {
     private final BukkitTask task;
     private final NamespacedKey previewKey;
     private final double displayRangeSquared;
-    private final float textViewRange;
 
     ShopDisplays(Cshop plugin) {
         this.plugin = plugin;
@@ -54,7 +53,6 @@ final class ShopDisplays implements Listener {
             range = 24.0;
         }
         displayRangeSquared = range * range;
-        textViewRange = (float) Math.max(0.75, range / 64.0);
         Bukkit.getPluginManager().registerEvents(this, plugin);
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::refreshAll, 1L, 20L);
     }
@@ -94,8 +92,14 @@ final class ShopDisplays implements Listener {
             return;
         }
 
+        String name = ChatColor.WHITE + plugin.itemName(shop).replace('\n', ' ').replace('\r', ' ');
+        String prices = ChatColor.GREEN + "Buy: "
+                + (shop.sellPrice > 0 ? plugin.money(shop.sellPrice) : "OFF")
+                + ChatColor.GRAY + "  /  " + ChatColor.RED + "Sell: "
+                + (shop.buyPrice > 0 ? plugin.money(shop.buyPrice) : "OFF");
         Visual visual = visuals.get(shop.key());
-        if (visual == null || !visual.item().isValid() || !visual.text().isValid()) {
+        if (visual == null || !visual.item().isValid()
+                || !visual.name().isValid() || !visual.prices().isValid()) {
             remove(shop.key());
             Location center = new Location(world, shop.x + 0.5, shop.y + 1.0, shop.z + 0.5);
             // Shared dropped-item rendering for Java and Bedrock, with no artificial scaling.
@@ -111,34 +115,34 @@ final class ShopDisplays implements Listener {
                         entity.getPersistentDataContainer().set(
                                 previewKey, PersistentDataType.BYTE, (byte) 1);
                     });
-            TextDisplay text;
+            ArmorStand priceLabel = null;
             try {
-                text = world.spawn(center.clone().add(0, 0.48, 0), TextDisplay.class, entity -> {
-                    entity.setPersistent(false);
-                    entity.setInvulnerable(true);
-                    // Face each viewer horizontally. Staying upright prevents long text
-                    // tilting into the ceiling when viewed from above or below.
-                    entity.setBillboard(Display.Billboard.VERTICAL);
-                    entity.setAlignment(TextDisplay.TextAlignment.CENTER);
-                    entity.setDefaultBackground(false);
-                    entity.setShadowed(true);
-                    entity.setLineWidth(Integer.MAX_VALUE);
-                    entity.setViewRange(textViewRange);
-                });
+                priceLabel = spawnLabel(world, center.clone().add(0, 0.48, 0), prices);
+                ArmorStand nameLabel = spawnLabel(world, center.clone().add(0, 0.74, 0), name);
+                visual = new Visual(item, nameLabel, priceLabel);
             } catch (RuntimeException ex) {
                 item.remove();
+                if (priceLabel != null) priceLabel.remove();
                 throw ex;
             }
-            visual = new Visual(item, text);
             visuals.put(shop.key(), visual);
         }
 
-        String prices = ChatColor.GREEN + "Buy: "
-                + (shop.sellPrice > 0 ? plugin.money(shop.sellPrice) : "OFF")
-                + ChatColor.GRAY + "  /  " + ChatColor.RED + "Sell: "
-                + (shop.buyPrice > 0 ? plugin.money(shop.buyPrice) : "OFF");
-        String text = ChatColor.WHITE + plugin.itemName(shop) + "\n" + prices;
-        if (!text.equals(visual.text().getText())) visual.text().setText(text);
+        if (!name.equals(visual.name().getCustomName())) visual.name().setCustomName(name);
+        if (!prices.equals(visual.prices().getCustomName())) visual.prices().setCustomName(prices);
+    }
+
+    private ArmorStand spawnLabel(World world, Location location, String text) {
+        // Both clients render names facing each viewer without server-side rotation.
+        return world.spawn(location, ArmorStand.class, stand -> {
+            stand.setMarker(true);
+            stand.setVisible(false);
+            stand.setGravity(false);
+            stand.setInvulnerable(true);
+            stand.setPersistent(false);
+            stand.setCustomName(text);
+            stand.setCustomNameVisible(true);
+        });
     }
 
     void remove(String key) {

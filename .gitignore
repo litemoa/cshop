@@ -1,6 +1,57 @@
+# Gradle and IDE
 .gradle/
 build/
-.idea/
-*.iml
 out/
+bin/
+.idea/
+.vscode/
+*.iml
+*.class
+.DS_Store
+Thumbs.db
 
+# Local servers and generated data
+/run/
+/server/
+/plugins/
+/logs/
+/world/
+/world_*/
+/backups/
+/crash-reports/
+/deliverables/
+/server.properties
+/eula.txt
+/ops.json
+/whitelist.json
+/usercache.json
+/banned-*.json
+/config.yml
+*.log
+*.log.*
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.zip
+*.7z
+*.bak
+
+# Local credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+local.properties
+gradle-local.properties
+
+# Gradle Wrapper JAR is part of the source checkout
+*.jar
+!/gradle/wrapper/gradle-wrapper.jar

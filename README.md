@@ -51,10 +51,7 @@ hopper collection, damage, despawning, portals, and fishing.
 
 The plugin JAR is written to `build/libs/`.
 
-## License
+## ライセンス
 
-This project is licensed under the [GNU General Public License v3.0 or later](LICENSE).
 
-## 共通ルール
-
-[リテ鯖プラグイン共通ルール](../../README.md)
+既存版の表記は [GNU General Public License v3.0 or later](LICENSE) です。今回の公開に適用する条件は [ライセンスの状態](LICENSE-STATUS.md) を参照してください。
